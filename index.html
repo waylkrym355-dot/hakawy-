@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حكاوي</title>
+<style>
+body{margin:0;font-family:Arial;background:#1a0000;color:#fff}
+header{padding:20px;background:#7a0000;text-align:center;position:relative}
+h1{margin:5px;font-size:42px}
+.topbar{display:flex;background:#2a0000;border-bottom:2px solid #7a0000}
+.topbar button{flex:1;background:transparent;color:#fff;border:none;padding:15px 5px;font-size:17px}
+.topbar button.active{background:#7a0000}
+.adminBtn{position:absolute;top:8px;left:8px;background:transparent!important;color:#888!important;font-size:14px!important;padding:5px!important;opacity:0.5}
+input,textarea,select{width:90%;padding:12px;margin:6px;border-radius:12px;border:none;font-size:16px}
+button{background:#c00000;color:#fff;border:none;padding:12px 18px;border-radius:12px;font-size:16px;margin:5px}
+.white{background:#fff;color:#000;margin:12px;padding:15px;border-radius:15px;text-align:center}
+.ad{background:#ffcc00;color:#000;margin:12px;padding:18px;border-radius:15px;font-weight:bold;text-align:center}
+.del{background:#333}
+.catbar{display:flex;flex-direction:column;align-items:flex-end;gap:8px;padding:15px}
+.catbar button{width:70%;background:#2a0000;border-right:4px solid #c00000;text-align:right;padding:14px;font-size:17px}
+#stories{text-align:right;padding:10px}
+.story-item{background:#2a0000;margin:0 0 10px 0;padding:16px;border-radius:12px;border-right:4px solid #c00000;cursor:pointer;text-align:right}
+</style>
+</head>
+<body>
+
+<div id="loginPage" style="text-align:center">
+<h1 style="padding:20px">🎙️ حكاوي</h1>
+<div class="white"><h3>سجل دخول</h3><input id="userName" placeholder="اسمك"><input id="userEmail" type="email" placeholder="ايميل حقيقي"><button onclick="login()">دخول ✅</button><p id="loginError" style="color:red"></p></div>
+</div>
+
+<div id="mainPage" style="display:none">
+<header>
+<button class="adminBtn" onclick="askPassword()">⚙️</button>
+<h2 id="welcome"></h2>
+<h1>حكاوي</h1>
+<p>اسمع حكاية تلمسك</p>
+</header>
+
+<div class="topbar">
+<button class="active" onclick="showPage('stories',this)">📖 قصص</button>
+<button onclick="showPage('support',this)">🛠️ الدعم</button>
+<button onclick="showPage('suggest',this)">💡 الاقتراحات</button>
+</div>
+
+<div id="admin" style="display:none" class="white">
+<h3>لوحة التحكم - بتاعتك انت بس 🔐</h3>
+<select id="cat"><option>علماء</option><option>أنبياء</option><option>رعب</option><option>مغامرات</option><option>اكتشافات</option><option>زمان</option><option>بلاد</option><option>حروب</option></select>
+<input id="title" placeholder="اسم القصة - انت اللي هتكتبه">
+<textarea id="text" placeholder="اكتب القصة هنا"></textarea>
+<button onclick="addStory()">نشر القصة ✅</button>
+<button onclick="hideAdmin()" class="del">إغلاق</button>
+<h4>الاقتراحات اللي وصلتك:</h4>
+<div id="allSuggest"></div>
+</div>
+
+<div id="storiesPage">
+<div class="catbar">
+<button onclick="filterCat('الكل')">📚 الكل</button>
+<button onclick="filterCat('أنبياء')">📖 أنبياء</button>
+<button onclick="filterCat('علماء')">🔬 علماء</button>
+<button onclick="filterCat('حروب')">⚔️ حروب</button>
+<button onclick="filterCat('رعب')">😱 رعب</button>
+<button onclick="filterCat('مغامرات')">🧭 مغامرات</button>
+<button onclick="filterCat('اكتشافات')">🔍 اكتشافات</button>
+<button onclick="filterCat('زمان')">🕰️ زمان</button>
+<button onclick="filterCat('بلاد')">🌍 بلاد</button>
+</div>
+<div id="stories"></div>
+<div id="storyDetail" style="display:none" class="white">
+<h3 id="detailTitle"></h3>
+<p id="detailText" style="text-align:right;white-space:pre-line"></p>
+<button onclick="backToList()">⬅️ رجوع</button>
+</div>
+</div>
+
+<div id="supportPage" style="display:none">
+<div class="white"><h3>🛠️ الدعم</h3><input id="supName" placeholder="اسمك"><textarea id="supMsg" placeholder="اكتب مشكلتك"></textarea><button onclick="sendSupport()">إرسال للدعم</button><p id="supDone"></p></div>
+<div class="ad"><h3>📢 ادعم حكاوي</h3><p>اتفرج على إعلان عشان تكسبنا ❤️</p><button onclick="watchAd()" style="background:#000">▶️ اتفرج على إعلان وادعمنا</button><p id="adDone"></p></div>
+</div>
+
+<div id="suggestPage" style="display:none">
+<div class="white"><h3>💡 الاقتراحات</h3><input id="sugName" placeholder="اسمك"><textarea id="sugText" placeholder="اكتب اقتراحك هنا"></textarea><button onclick="sendSuggest()">إرسال اقتراح</button><p id="sugDone"></p></div>
+</div>
+
+<p style="color:#999;padding:20px;text-align:center">© 2026 حكاوي</p>
+</div>
+
+<script>
+let ADMIN_PASS = "1234"; // <-- غير كلمة السر من هنا لو عايز
+let stories = JSON.parse(localStorage.getItem('stories')||'[]');
+let suggests = JSON.parse(localStorage.getItem('suggests')||'[]');
+let currentFilter='الكل';
+function login(){
+let n=document.getElementById('userName').value.trim();
+let e=document.getElementById('userEmail').value.trim();
+if(!n||!e||!e.includes('@')){document.getElementById('loginError').innerText='اكتب اسمك وايميل حقيقي';return;}
+localStorage.setItem('hakawyName',n);
+document.getElementById('loginPage').style.display='none';
+document.getElementById('mainPage').style.display='block';
+document.getElementById('welcome').innerText='ازيك يا '+n+' ❤️';
+render();
+}
+function showPage(p,btn){
+document.getElementById('storiesPage').style.display=p=='stories'?'block':'none';
+document.getElementById('supportPage').style.display=p=='support'?'block':'none';
+document.getElementById('suggestPage').style.display=p=='suggest'?'block':'none';
+document.querySelectorAll('.topbar button').forEach(b=>b.classList.remove('active'));
+if(btn) btn.classList.add('active');
+}
+function filterCat(c){currentFilter=c; render();}
+function render(){
+let list = currentFilter=='الكل'?stories:stories.filter(s=>s.cat==currentFilter);
+let el=document.getElementById('stories');
+document.getElementById('storyDetail').style.display='none';
+if(list.length==0){el.innerHTML='<p style="color:#ccc;padding:20px;text-align:center">لسه مفيش قصص في النوع ده.. ضيف من لوحة التحكم</p>';return;}
+el.innerHTML=list.map((s,i)=>`<div class="story-item" onclick="openStory(${stories.indexOf(s)})"><b>📖 ${s.title}</b><br><small>${s.cat}</small></div>`).join('');
+localStorage.setItem('stories',JSON.stringify(stories));
+}
+function openStory(idx){
+let s=stories[idx];
+document.getElementById('stories').innerHTML='';
+document.getElementById('storyDetail').style.display='block';
+document.getElementById('detailTitle').innerText=s.title+' - '+s.cat;
+document.getElementById('detailText').innerText=s.text;
+}
+function backToList(){render();}
+function addStory(){let t=document.getElementById('title').value, tx=document.getElementById('text').value, c=document.getElementById('cat').value; if(!t||!tx){alert('اكتب اسم القصة والقصة');return;} stories.unshift({cat:c,title:t,text:tx}); render(); alert('اتنشرت ✅'); document.getElementById('title').value=''; document.getElementById('text').value=''; hideAdmin();}
+function askPassword(){
+let p = prompt('اكتب كلمة سر لوحة التحكم:');
+if(p === ADMIN_PASS){document.getElementById('admin').style.display='block'; renderSuggest();}
+else if(p !== null){alert('كلمة السر غلط ❌');}
+}
+function hideAdmin(){document.getElementById('admin').style.display='none';}
+function sendSupport(){document.getElementById('supDone').innerText='تم إرسال رسالتك للدعم ✅';}
+function sendSuggest(){let n=document.getElementById('sugName').value, t=document.getElementById('sugText').value; if(!n||!t){alert('اكتب اسمك واقتراحك');return;} suggests.unshift({name:n,text:t}); localStorage.setItem('suggests',JSON.stringify(suggests)); document.getElementById('sugDone').innerText='شكرا يا '+n+'، اقتراحك وصل ✅'; document.getElementById('sugName').value=''; document.getElementById('sugText').value='';}
+function renderSuggest(){let el=document.getElementById('allSuggest'); if(!el) return; if(suggests.length==0){el.innerHTML='<p>لسه مفيش اقتراحات</p>';return;} el.innerHTML=suggests.map(s=>`<p><b>${s.name}:</b> ${s.text}</p>`).join('');}
+function watchAd(){document.getElementById('adDone').innerText='شكرا ليك ❤️ انت كده دعمت حكاوي';}
+let saved=localStorage.getItem('hakawyName');
+if(saved){document.getElementById('loginPage').style.display='none'; document.getElementById('mainPage').style.display='block'; document.getElementById('welcome').innerText='ازيك يا '+saved+' ❤️'; render();}
+</script>
+</body>
+</html>
